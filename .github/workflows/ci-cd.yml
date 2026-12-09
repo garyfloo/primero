@@ -1,0 +1,38 @@
+name: CI/CD Docker - AngularDotNetProject
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  ci-build:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar docker-compose
+        run: docker compose -p angulardotnet config -q
+      - name: Construir imagenes
+        run: docker compose -p angulardotnet build
+
+  cd-deploy:
+    needs: ci-build
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Desplegar
+        run: docker compose -p angulardotnet up -d --build --remove-orphans
+      - name: Verificar servicios
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8080/ >/dev/null \
+               && curl -fsS http://localhost:8080/api/event >/dev/null; then
+              echo "Frontend y API respondiendo OK"
+              exit 0
+            fi
+            echo "Esperando servicios ($i/40)..."
+            sleep 5
+          done
+          docker compose -p angulardotnet ps
+          docker compose -p angulardotnet logs --tail=80
+          exit 1

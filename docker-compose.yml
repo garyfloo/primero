@@ -1,0 +1,39 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Your_password123}
+    ports:
+      - "14333:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    build: ./AngularDotNetProject
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=AngularDotNetProject;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Your_password123};MultipleActiveResultSets=true;TrustServerCertificate=True"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5002:5002"
+
+  web:
+    build: ./Angular-app
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  sqldata:
