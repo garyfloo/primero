@@ -25,8 +25,8 @@ jobs:
       - name: Verificar servicios
         run: |
           for i in $(seq 1 40); do
-            if curl -fsS http://localhost:8080/ >/dev/null \
-               && curl -fsS http://localhost:8080/api/event >/dev/null; then
+            if curl -fsS http://localhost:8082/ >/dev/null \
+               && curl -fsS http://localhost:8082/api/event >/dev/null; then
               echo "Frontend y API respondiendo OK"
               exit 0
             fi
